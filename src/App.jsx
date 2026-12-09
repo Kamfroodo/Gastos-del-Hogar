@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LogIn, Users, WifiOff, X } from 'lucide-react';
 import Header from './components/Header';
 import ConfirmDialog from './components/ConfirmDialog';
 import SummaryCards from './components/SummaryCards';
-import ChartsPanel from './components/ChartsPanel';
 import BudgetsSection from './components/BudgetsSection';
 import ExpensesSection from './components/ExpensesSection';
 import ProgressMessages from './components/ProgressMessages';
@@ -42,6 +41,8 @@ import {
 } from './services/storage';
 import { MONTH_NAMES, getPeriodKey } from './utils/format';
 import { fileToAvatar } from './utils/avatar';
+
+const ChartsPanel = lazy(() => import('./components/ChartsPanel'));
 
 export default function App({ cloud = null, onRequestLogin }) {
   const now = new Date();
@@ -736,12 +737,14 @@ export default function App({ cloud = null, onRequestLogin }) {
         budgets={appData.budgets}
         onChangeBudget={handleChangeBudget}
       />
-      <ChartsPanel
-        year={year}
-        expenses={currentPeriod.expenses}
-        periods={appData.periods}
-        people={appData.people}
-      />
+      <Suspense fallback={<p className="split-hint" role="status">Cargando gráficos…</p>}>
+        <ChartsPanel
+          year={year}
+          expenses={currentPeriod.expenses}
+          periods={appData.periods}
+          people={appData.people}
+        />
+      </Suspense>
       </div>
 
       </fieldset>

@@ -48,4 +48,15 @@ function offlineServiceWorker() {
 
 export default defineConfig({
   plugins: [react(), offlineServiceWorker()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Librerías aparte: cambian poco, así el navegador las reutiliza entre versiones.
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          supabase: ['@supabase/supabase-js'],
+        },
+      },
+    },
+  },
 });

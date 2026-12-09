@@ -8,7 +8,7 @@ const ERRORS = {
   'Email rate limit exceeded': 'Demasiados intentos. Espera un momento e inténtalo de nuevo.',
 };
 const friendly = (m) =>
-  ERRORS[m] || (/password/i.test(m) ? 'La contraseña debe tener al menos 6 caracteres.' : m);
+  ERRORS[m] || (/password/i.test(m) ? 'La contraseña debe tener al menos 8 caracteres.' : m);
 
 export default function LoginScreen({ invited, onGuest, onBack }) {
   const [mode, setMode] = useState('signin'); // signin | signup
@@ -95,7 +95,7 @@ export default function LoginScreen({ invited, onGuest, onBack }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={mode === 'signup' ? 8 : 6}
           />
         </div>
         {error && (
@@ -103,7 +103,7 @@ export default function LoginScreen({ invited, onGuest, onBack }) {
             {error}
           </p>
         )}
-        <button type="submit" className="btn btn-primary" disabled={busy || !email || password.length < 6}>
+        <button type="submit" className="btn btn-primary" disabled={busy || !email || password.length < (mode === 'signup' ? 8 : 6)}>
           {mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
         </button>
         <button
