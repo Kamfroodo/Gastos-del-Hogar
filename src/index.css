@@ -1871,7 +1871,7 @@ main .card {
 /* Acceso, hogar y sincronización */
 .auth-screen { display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding-top: 6vh; }
 .auth-screen > main { width: 100%; max-width: 420px; }
-.auth-loading { margin: 20vh auto 0; color: var(--text-muted); }
+.auth-loading { margin: 20vh auto 0; color: #e2e8f0; }
 .auth-card { display: grid; gap: 14px; }
 .auth-logo {
   width: 52px; height: 52px; border-radius: 14px;
@@ -1985,3 +1985,16 @@ a.btn-icon { display: inline-flex; align-items: center; justify-content: center;
 .home-empty .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 
 .menu-item--danger, .menu-item--danger svg { color: var(--red); }
+
+/* Fondo de la plataforma (login y app): imagen fija detrás de todo el contenido. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #0b1020 url('./assets/fondo.jpg') center / cover no-repeat;
+}
+@media (max-width: 767px) {
+  /* En vertical se ve solo una franja: se prefiere la esquina con las ilustraciones. */
+  body::before { background-position: 10% 100%; }
+}
