@@ -14,6 +14,7 @@ import CalendarSection from './components/CalendarSection';
 import { getBalance, getPersonShares } from './utils/split';
 import { debtsToDueItems, payInstallment, undoPayment } from './utils/debts';
 import Welcome, { shouldShowWelcome } from './components/Welcome';
+import { mergeLocalData } from './utils/mergeData';
 import HouseholdModal from './components/HouseholdModal';
 import HomeOverview from './components/HomeOverview';
 import TabBar, { getTabs } from './components/TabBar';
@@ -757,7 +758,15 @@ export default function App({ cloud = null, onRequestLogin }) {
       )}
 
       {cloud && householdOpen && (
-        <HouseholdModal cloud={cloud} onClose={() => setHouseholdOpen(false)} />
+        <HouseholdModal
+          cloud={cloud}
+          onClose={() => setHouseholdOpen(false)}
+          onImportLocal={() => {
+            const { data, added } = mergeLocalData(appData, loadAppData(), cloud.householdId);
+            setAppData(data);
+            return added;
+          }}
+        />
       )}
 
       <DebtModal

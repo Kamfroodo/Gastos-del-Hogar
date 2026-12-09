@@ -102,6 +102,7 @@ async function newPage(opts = {}) {
   delete rest.welcome;
   delete rest.fresh;
   delete rest.tabs;
+  delete rest.empty;
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     acceptDownloads: true,
@@ -115,6 +116,20 @@ async function newPage(opts = {}) {
   // La bienvenida solo sale en la primera visita; las demás pruebas parten ya vistas.
   if (!opts.welcome) {
     await ctx.addInitScript(() => localStorage.setItem('gastos_hogar_welcome_seen', '1'));
+  }
+  // La plataforma parte sin gastos. Para no reescribir cada prueba, salvo en las que parten de cero
+  // (bienvenida, acceso, `empty: true`) se siembran los 5 gastos fijos que antes venían de fábrica.
+  if (!opts.fresh && !opts.welcome && !opts.empty) {
+    await ctx.addInitScript(() => {
+      if (localStorage.getItem('gastos_hogar_v1')) return;
+      const now = new Date();
+      const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const tpl = [['Luz', 45000, 'Servicios Básicos'], ['Agua', 15000, 'Servicios Básicos'], ['Gas', 20000, 'Servicios Básicos'], ['Internet', 25000, 'Servicios Básicos'], ['Arriendo/Dividendo', 400000, 'Vivienda']];
+      const expenses = tpl.map(([name, amount, category], i) => ({
+        id: `exp-def${i}~${key}`, name, amount, category, date: `${key}-01`, paid: false, isFixed: true, isDefault: true,
+      }));
+      localStorage.setItem('gastos_hogar_v1', JSON.stringify({ version: 1, people: [], periods: { [key]: { expenses, contributions: {} } }, budgets: {}, debts: [] }));
+    });
   }
   // Los escenarios que no prueban la navegación ven todas las secciones a la vez (como antes de
   // las pestañas); solo el escenario «Pestañas» usa la navegación real.
@@ -182,10 +197,10 @@ await scenario('Escritorio (tema claro)', async () => {
     expect(ok, 'Inter Variable no cargó');
   });
 
-  await check('[B2/B4] Mes sin tocar NO se guarda; recarga mantiene 0 meses', async () => {
+  await check('[B2/B4] Mirar un mes sin tocarlo NO lo guarda (solo queda el mes sembrado)', async () => {
     const s = await storage(page);
     const months = s ? Object.keys(s.periods).length : 0;
-    expect(months === 0, 'meses guardados al cargar: ' + months);
+    expect(months <= 1, 'meses guardados al cargar: ' + months);
   });
 
   // Personas
@@ -1474,6 +1489,19 @@ await scenario('Pestañas', async () => {
     const nav = page.getByRole('navigation', { name: 'Secciones' });
     const names = await nav.getByRole('button').allInnerTexts();
     expect(names.join(',') === 'Inicio,Gastos,Ingresos,Análisis', names.join(','));
+  });
+  await ctx.close();
+});
+
+await scenario('Plataforma limpia', async () => {
+  const { ctx, page } = await newPage({ empty: true });
+  await page.goto(baseUrl);
+  await page.getByRole('navigation', { name: 'Secciones' }).waitFor();
+  await check('Sin datos: no hay gastos predeterminados y se invita a registrar el primero', async () => {
+    expect(await page.getByText('Aún no hay gastos este mes').isVisible(), 'sin mensaje de primeros pasos');
+    expect((await page.getByText('Arriendo/Dividendo').count()) === 0, 'aparece un gasto de fábrica');
+    const s = await page.evaluate(() => localStorage.getItem('gastos_hogar_v1'));
+    expect(!s || Object.keys(JSON.parse(s).periods).length === 0, 'se guardó un mes sin tocar nada');
   });
   await ctx.close();
 });

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, LogOut, MessageCircle, UserMinus, X } from 'lucide-react';
+import { loadAppData } from '../services/storage';
+import { hasLocalContent } from '../utils/mergeData';
 import useDialog from '../hooks/useDialog';
 import { createInvite, listMembers, removeMember, renameHousehold, setHouseholdMode, setMemberRole } from '../services/cloud';
 
 const ROLES = { admin: 'Administrador', member: 'Miembro', viewer: 'Solo ver' };
 
-export default function HouseholdModal({ cloud, onClose }) {
+export default function HouseholdModal({ cloud, onClose, onImportLocal }) {
   const [members, setMembers] = useState(null);
   const [error, setError] = useState('');
   const [invite, setInvite] = useState(null);
@@ -15,6 +17,10 @@ export default function HouseholdModal({ cloud, onClose }) {
   const closeRef = useRef(null);
   const dialogRef = useDialog({ onClose, initialFocusRef: closeRef });
   const isAdmin = cloud.role === 'admin';
+  const [localCount] = useState(() => (hasLocalContent(loadAppData()) ? 1 : 0));
+  const [importStep, setImportStep] = useState('idle'); // idle | confirm | done
+  const [importResult, setImportResult] = useState(null);
+  const canImport = cloud.role !== 'viewer' && onImportLocal && localCount > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -229,6 +235,47 @@ export default function HouseholdModal({ cloud, onClose }) {
                   </div>
                   <p className="split-hint">El link vence en 7 días.</p>
                 </div>
+              )}
+            </div>
+          )}
+
+          {canImport && (
+            <div>
+              <h3 className="balance-title">Datos de este dispositivo</h3>
+              {importStep === 'done' ? (
+                <p role="status">
+                  Listo: se agregaron {importResult.people} {importResult.people === 1 ? 'persona' : 'personas'},{' '}
+                  {importResult.expenses} {importResult.expenses === 1 ? 'gasto' : 'gastos'} y {importResult.debts}{' '}
+                  {importResult.debts === 1 ? 'cuenta' : 'cuentas'} a «{cloud.name}».
+                </p>
+              ) : (
+                <>
+                  <p className="split-hint">
+                    Tienes datos guardados solo en este dispositivo (de cuando usabas la app sin cuenta). Puedes sumarlos a
+                    este hogar: no se borra ni se cambia nada de lo que ya hay, y si lo repites no se duplica.
+                  </p>
+                  {importStep === 'confirm' ? (
+                    <div className="home-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => {
+                          setImportResult(onImportLocal());
+                          setImportStep('done');
+                        }}
+                      >
+                        Sí, subir a «{cloud.name}»
+                      </button>
+                      <button type="button" className="btn btn-secondary" onClick={() => setImportStep('idle')}>
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" className="btn btn-secondary" onClick={() => setImportStep('confirm')}>
+                      Subir los datos de este dispositivo
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}

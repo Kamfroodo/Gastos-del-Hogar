@@ -12,13 +12,8 @@ import { isValidReceiptPath } from '../utils/receipt';
 
 const STORAGE_KEY = 'gastos_hogar_v1';
 
-export const DEFAULT_EXPENSE_TEMPLATES = [
-  { name: 'Luz', amount: 45000, category: 'Servicios Básicos' },
-  { name: 'Agua', amount: 15000, category: 'Servicios Básicos' },
-  { name: 'Gas', amount: 20000, category: 'Servicios Básicos' },
-  { name: 'Internet', amount: 25000, category: 'Servicios Básicos' },
-  { name: 'Arriendo/Dividendo', amount: 400000, category: 'Vivienda' },
-];
+// La plataforma parte sin gastos: cada hogar carga los suyos. (Antes traía Luz, Agua, Gas, etc.)
+export const DEFAULT_EXPENSE_TEMPLATES = [];
 
 export function createId(prefix = 'id') {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {

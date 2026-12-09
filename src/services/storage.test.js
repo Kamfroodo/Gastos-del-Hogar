@@ -333,19 +333,9 @@ describe('getPeriodTotals', () => {
 });
 
 describe('ensurePeriodData', () => {
-  it('crea el mes con los 5 gastos predeterminados y sus montos', () => {
+  it('un mes nuevo sin historial parte sin gastos', () => {
     const next = ensurePeriodData(createEmptyState(), 2026, 5);
-    const { expenses } = next.periods['2026-05'];
-    expect(expenses.map((e) => e.name)).toEqual([
-      'Luz',
-      'Agua',
-      'Gas',
-      'Internet',
-      'Arriendo/Dividendo',
-    ]);
-    expect(expenses.map((e) => e.amount)).toEqual([45000, 15000, 20000, 25000, 400000]);
-    expect(expenses.every((e) => e.isFixed && !e.paid)).toBe(true);
-    expect(expenses[0].date).toBe('2026-05-01');
+    expect(next.periods['2026-05'].expenses).toEqual([]);
   });
 
   it('no toca un mes existente ni muta el estado original', () => {
@@ -546,9 +536,8 @@ describe('gastos fijos que se cargan solos', () => {
     },
   };
 
-  it('sin meses anteriores usa los predeterminados', () => {
-    const list = createExpensesForPeriod({}, 2026, 5);
-    expect(list.map((e) => e.name)).toEqual(['Luz', 'Agua', 'Gas', 'Internet', 'Arriendo/Dividendo']);
+  it('sin meses anteriores no hay gastos predeterminados', () => {
+    expect(createExpensesForPeriod({}, 2026, 5)).toEqual([]);
   });
 
   it('copia solo los fijos del último mes: monto, vencimiento, sin pagar', () => {
