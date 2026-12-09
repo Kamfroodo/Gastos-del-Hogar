@@ -189,6 +189,26 @@ export async function receiptUrl(path) {
   return data.signedUrl;
 }
 
+/** Fotos guardadas en la carpeta del hogar: [{ name, created_at }]. */
+export async function listReceiptFiles(hid) {
+  const files = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase.storage
+      .from(BUCKET)
+      .list(hid, { limit: 1000, offset, sortBy: { column: 'created_at', order: 'asc' } });
+    fail(error, 'No se pudo revisar las fotos.');
+    files.push(...data.filter((f) => f.id));
+    if (data.length < 1000) return files;
+  }
+}
+
+/** Borra fotos por ruta (solo un administrador puede). */
+export async function removeReceipts(paths) {
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  fail(error, 'No se pudieron borrar las fotos.');
+}
+
 export async function setHouseholdMode(hid, mode) {
   const { data, error } = await supabase.from('hh_households').update({ mode }).eq('id', hid).select('id');
   fail(error, 'No se pudo cambiar el tipo de hogar.');

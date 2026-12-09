@@ -54,3 +54,34 @@ export async function compressReceipt(file) {
   }
   throw new Error('No se pudo reducir la foto lo suficiente.');
 }
+
+/** Una foto recién subida puede no estar aún en ningún gasto (guardado pendiente o «Deshacer»). */
+export const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;
+export const MAX_ORPHANS_PER_RUN = 100;
+
+/** Todas las rutas de boleta que usan los gastos de todos los meses. */
+export function usedReceiptPaths(periods) {
+  const used = new Set();
+  Object.values(periods || {}).forEach((p) =>
+    (p.expenses || []).forEach((e) => e.receiptPath && used.add(e.receiptPath))
+  );
+  return used;
+}
+
+/**
+ * Fotos del hogar que ningún gasto usa y llevan más de un día guardadas.
+ * `files`: [{ name, created_at }] de la carpeta del hogar. Devuelve las rutas «<hogar>/<archivo>».
+ * Si no hay ningún gasto con boleta en los datos cargados pero sí fotos, no se borra nada: lo más
+ * probable es que los datos aún no estén completos, y borrar fotos no se puede deshacer.
+ */
+export function findOrphanReceipts(hid, files, used, now = Date.now(), graceMs = ORPHAN_GRACE_MS) {
+  if (used.size === 0 && files.length > 0) return [];
+  return files
+    .filter((f) => {
+      const created = Date.parse(f.created_at);
+      return Number.isFinite(created) && now - created > graceMs;
+    })
+    .map((f) => `${hid}/${f.name}`)
+    .filter((path) => isValidReceiptPath(path) && !used.has(path))
+    .slice(0, MAX_ORPHANS_PER_RUN);
+}

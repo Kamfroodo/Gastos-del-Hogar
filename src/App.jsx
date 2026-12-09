@@ -23,6 +23,7 @@ import { SAVINGS_GOAL_KEY } from './utils/budgets';
 import { receiptUrl, uploadReceipt } from './services/cloud';
 import SyncStatus from './components/SyncStatus';
 import useCloudSync from './hooks/useCloudSync';
+import useReceiptCleanup from './hooks/useReceiptCleanup';
 import ExpenseModal from './components/ExpenseModal';
 import PeopleSection from './components/PeopleSection';
 import useOnlineStatus from './hooks/useOnlineStatus';
@@ -101,6 +102,7 @@ export default function App({ cloud = null, onRequestLogin }) {
   }, [appData, showToast, cloud]);
 
   const { status: syncStatus } = useCloudSync({ cloud, appData, setAppData, showToast });
+  useReceiptCleanup({ cloud, syncStatus, periods: appData.periods });
   const role = cloud?.role || 'admin';
   const readOnly = role === 'viewer';
 
