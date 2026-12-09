@@ -70,3 +70,6 @@ Al compilar, el plugin de `vite.config.js` genera `dist/sw.js` con todos los arc
    - Google Cloud → Credenciales → **Authorized JavaScript origins**: agregar esa URL. (El redirect URI de Google sigue siendo el de `…supabase.co/auth/v1/callback`.)
 3. Los links de invitación por WhatsApp usan el dominio desde el que se genera, así que conviene crearlos desde la URL de producción.
 4. Si cambias de dominio, repite el paso 2.
+
+### Despliegue automático
+El repositorio de GitHub (`Kamfroodo/Gastos-del-Hogar`) está conectado a Vercel: cada `git push` a `main` publica en producción y las ramas y pull requests generan una vista previa. GitHub Actions (`.github/workflows/ci.yml`) corre lint, pruebas y build en cada push.
