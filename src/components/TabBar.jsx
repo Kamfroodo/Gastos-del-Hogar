@@ -15,9 +15,11 @@ export function getTabs(simple) {
 
 /** Barra de navegación: abajo en el celular, bajo el encabezado en pantallas grandes. */
 export default function TabBar({ tabs, active, onChange }) {
+  const index = Math.max(0, tabs.findIndex((t) => t.id === active));
   return (
     <nav className="tabbar" aria-label="Secciones">
-      <ul>
+      {/* El resaltado de la pestaña activa (ul::before) se desliza según --i; todas miden lo mismo. */}
+      <ul style={{ '--n': tabs.length, '--i': index }}>
         {tabs.map(({ id, label }) => {
           const Icon = ICONS[id];
           return (

@@ -1922,16 +1922,29 @@ a.btn-icon { display: inline-flex; align-items: center; justify-content: center;
 
 /* Navegación por secciones */
 .tab-panel[hidden] { display: none; }
-.tab-panel { animation: fadeIn 0.18s ease; }
-.tabbar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+/* Entrada del contenido: sube 6 px y aparece (ease-out). Se usa un keyframe propio, no fadeIn. */
+@keyframes tabIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-panel { animation: tabIn 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+.tabbar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; position: relative; }
+/* Resaltado único que se desliza a la pestaña activa (solo transform: barato y sin saltos). */
+.tabbar ul::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0;
+  width: calc((100% - (var(--n) - 1) * 4px) / var(--n));
+  background: var(--primary-soft); border-radius: var(--radius-md);
+  transform: translateX(calc(var(--i) * (100% + 4px)));
+  transition: transform 0.24s cubic-bezier(0.77, 0, 0.175, 1);
+}
 .tabbar li { flex: 1 1 0; min-width: 0; }
 .tabbar-btn {
   width: 100%; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 2px; padding: 6px 4px; border: 0; border-radius: var(--radius-md); background: transparent;
+  position: relative; gap: 2px; padding: 6px 4px; border: 0; border-radius: var(--radius-md); background: transparent;
   color: var(--text-muted); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.tabbar-btn[aria-current='page'] { color: var(--primary); background: var(--primary-soft); }
+.tabbar-btn[aria-current='page'] { color: var(--primary); }
 .tabbar-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   .tabbar-btn:hover:not([aria-current='page']) { background: var(--bg-subtle); color: var(--text); }
