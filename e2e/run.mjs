@@ -1506,6 +1506,40 @@ await scenario('Plataforma limpia', async () => {
   await ctx.close();
 });
 
+await scenario('Empezar de cero', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(baseUrl);
+  await page.getByRole('button', { name: 'Datos', exact: true }).click();
+  await page.getByRole('button', { name: /Empezar de cero/ }).click();
+  await check('Empezar de cero: pide confirmación con el resumen y enfoca Cancelar', async () => {
+    const dialog = page.getByRole('alertdialog');
+    expect(await dialog.getByText(/5 gastos/).isVisible(), 'sin resumen de gastos');
+    expect(await page.getByRole('button', { name: 'Cancelar' }).evaluate((el) => el === document.activeElement), 'foco no está en Cancelar');
+  });
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await check('Empezar de cero: cancelar no borra nada', async () => {
+    expect(await page.getByText('Arriendo/Dividendo').first().isVisible(), 'se borró al cancelar');
+  });
+  await page.getByRole('button', { name: 'Datos', exact: true }).click();
+  await page.getByRole('button', { name: /Empezar de cero/ }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Sí, borrar todo' }).click();
+  await check('Empezar de cero: descarga respaldo y deja la plataforma vacía', async () => {
+    const d = await download;
+    expect(/\.json$/.test(d.suggestedFilename()), 'el respaldo no es JSON');
+    expect(await page.getByText('Aún no hay gastos este mes').isVisible(), 'no quedó vacía');
+    const s = await page.evaluate(() => JSON.parse(localStorage.getItem('gastos_hogar_v1') || '{"periods":{}}'));
+    const n = Object.values(s.periods).reduce((a, p) => a + p.expenses.length, 0);
+    expect(n === 0, 'quedaron gastos guardados: ' + n);
+  });
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await check('Empezar de cero: «Deshacer» restaura los datos', async () => {
+    await page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: 'Gastos', exact: true }).click();
+    expect(await page.getByText('Arriendo/Dividendo').first().isVisible(), 'no se restauró');
+  });
+  await ctx.close();
+});
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 fs.rmSync(tmp, { recursive: true, force: true });

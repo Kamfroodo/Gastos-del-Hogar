@@ -10,6 +10,7 @@ import {
   Home,
   Moon,
   Sun,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { MONTH_NAMES } from '../utils/format';
@@ -25,6 +26,7 @@ export default function Header({
   onCopyPrevFixed,
   onExportJson,
   onImportJson,
+  onReset,
   theme,
   onToggleTheme,
   accountSlot,
@@ -212,6 +214,23 @@ export default function Header({
                   <small>Restaurar desde un archivo JSON</small>
                 </span>
               </button>
+              {onReset && (
+                <button
+                  type="button"
+                  className="menu-item menu-item--danger"
+                  onClick={() => {
+                    setDataMenuOpen(false);
+                    dataButtonRef.current?.focus(); // el diálogo devuelve el foco aquí al cerrarse
+                    onReset();
+                  }}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  <span>
+                    Empezar de cero
+                    <small>Borrar todos los datos</small>
+                  </span>
+                </button>
+              )}
             </div>
           )}
         </div>

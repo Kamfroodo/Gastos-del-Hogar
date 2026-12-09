@@ -63,6 +63,7 @@ export default function App({ cloud = null, onRequestLogin }) {
   const [toast, setToast] = useState(null);
   const [pendingPersonDelete, setPendingPersonDelete] = useState(null);
   const [pendingImport, setPendingImport] = useState(null);
+  const [pendingReset, setPendingReset] = useState(false);
   const [debtModalOpen, setDebtModalOpen] = useState(false);
   const [editingDebt, setEditingDebt] = useState(null);
   const [showWelcome, setShowWelcome] = useState(() => {
@@ -499,6 +500,30 @@ export default function App({ cloud = null, onRequestLogin }) {
     showToast('success', 'Datos importados correctamente.');
   };
 
+  // «Empezar de cero»: antes de borrar se descarga un respaldo, y queda un «Deshacer» unos segundos.
+  const confirmReset = () => {
+    const previous = appData;
+    exportDataAsJson(previous);
+    setAppData(createEmptyState());
+    setPendingReset(false);
+    setTab('inicio');
+    showToast('info', 'Se borraron todos los datos. Se descargó una copia de respaldo.', {
+      label: 'Deshacer',
+      onClick: () => {
+        setAppData(previous);
+        showToast('success', 'Datos restaurados.');
+      },
+    });
+  };
+
+  const resetSummary = pendingReset
+    ? {
+        people: appData.people.length,
+        expenses: Object.values(appData.periods).reduce((n, p) => n + p.expenses.length, 0),
+        debts: appData.debts.length,
+      }
+    : null;
+
   const importSummary = pendingImport
     ? {
         people: pendingImport.data.people.length,
@@ -540,6 +565,7 @@ export default function App({ cloud = null, onRequestLogin }) {
         onCopyPrevFixed={handleCopyPrevFixed}
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
+        onReset={role === 'viewer' || (cloud && role !== 'admin') ? undefined : () => setPendingReset(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
         accountSlot={
@@ -811,6 +837,31 @@ export default function App({ cloud = null, onRequestLogin }) {
             , y cambiarán los totales y gráficos históricos.
           </p>
           <p>Podrás deshacerlo durante unos segundos.</p>
+        </ConfirmDialog>
+      )}
+
+      {pendingReset && (
+        <ConfirmDialog
+          title="¿Empezar de cero?"
+          confirmLabel="Sí, borrar todo"
+          danger
+          onConfirm={confirmReset}
+          onCancel={() => setPendingReset(false)}
+        >
+          <p>
+            Se borrarán {resetSummary.people} {resetSummary.people === 1 ? 'persona' : 'personas'},{' '}
+            {resetSummary.expenses} {resetSummary.expenses === 1 ? 'gasto' : 'gastos'} y{' '}
+            {resetSummary.debts} {resetSummary.debts === 1 ? 'cuenta' : 'cuentas'}, además de los aportes,
+            presupuestos y la meta de ahorro de todos los meses.
+          </p>
+          {cloud && (
+            <p>
+              <strong>Esto borra los datos del hogar «{cloud.name}» para todos sus miembros.</strong>
+            </p>
+          )}
+          <p>
+            Se descargará una copia de respaldo automáticamente y tendrás unos segundos para deshacerlo.
+          </p>
         </ConfirmDialog>
       )}
 

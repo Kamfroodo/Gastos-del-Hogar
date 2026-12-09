@@ -1970,3 +1970,5 @@ a.btn-icon { display: inline-flex; align-items: center; justify-content: center;
 .home-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; margin-bottom: 22px; }
 .home-empty p { margin: 0; max-width: 46ch; }
 .home-empty .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+
+.menu-item--danger, .menu-item--danger svg { color: var(--red); }
