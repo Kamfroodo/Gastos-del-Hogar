@@ -85,7 +85,7 @@ export default function Header({
         </div>
         <div>
           <h1>Gastos del Hogar</h1>
-          <p>Control mensual de presupuesto familiar en pesos chilenos</p>
+          <p>Control mensual de presupuesto familiar</p>
         </div>
       </div>
 

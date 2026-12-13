@@ -1022,6 +1022,105 @@ await scenario('Pantalla de acceso', async () => {
   await ctx.close();
 });
 
+// ───────────────────────── Recuperar contraseña (Supabase simulado con page.route)
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+const mockAuthApi = async (ctx, seen) => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  await ctx.route('**/*.supabase.co/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const json = (body) => route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (url.pathname.endsWith('/auth/v1/recover')) {
+      seen.recover = { body: req.postData(), redirect: url.searchParams.get('redirect_to') };
+      return json({});
+    }
+    if (url.pathname.endsWith('/auth/v1/token')) {
+      return json({ access_token: 'e2e.access.token', refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+    }
+    if (url.pathname.endsWith('/auth/v1/user')) {
+      if (req.method() === 'PUT') seen.update = req.postData();
+      return json(user);
+    }
+    return json([]);
+  });
+};
+
+for (const scheme of ['light', 'dark']) {
+  await scenario(`Recuperar contraseña (${scheme})`, async () => {
+    const seen = {};
+    const { ctx, page } = await newPage({ colorScheme: scheme, fresh: true, welcome: true });
+    await mockAuthApi(ctx, seen);
+    await page.goto(baseUrl);
+    await page.waitForSelector('h1');
+
+    await check('[Recuperar] El acceso ofrece «¿Olvidaste tu contraseña?» solo al entrar', async () => {
+      expect(await page.getByRole('button', { name: /Olvidaste tu contraseña/ }).isVisible(), 'sin enlace');
+      await page.getByRole('button', { name: /Primera vez/ }).click();
+      expect((await page.getByRole('button', { name: /Olvidaste tu contraseña/ }).count()) === 0, 'visible al crear cuenta');
+      await page.getByRole('button', { name: /Ya tengo cuenta/ }).click();
+    });
+
+    await check('[Recuperar] Abre el formulario con el correo ya escrito y pasa axe', async () => {
+      await page.getByLabel('Correo').fill('ana@example.com');
+      await page.getByRole('button', { name: /Olvidaste tu contraseña/ }).click();
+      await page.getByRole('heading', { name: 'Recupera tu contraseña' }).waitFor();
+      expect((await page.getByLabel('Correo').inputValue()) === 'ana@example.com', 'no conservó el correo');
+      const issues = await runAxe(page);
+      expect(issues.length === 0, JSON.stringify(issues).slice(0, 500));
+    });
+
+    await check('[Recuperar] Envía el enlace y avisa sin revelar si el correo existe', async () => {
+      await page.getByRole('button', { name: 'Enviar enlace' }).click();
+      await page.getByRole('status').filter({ hasText: 'Si ese correo tiene una cuenta' }).waitFor();
+      expect(seen.recover?.body?.includes('ana@example.com'), JSON.stringify(seen.recover));
+      expect(seen.recover?.redirect === baseUrl.replace(/\/?$/, '/'), 'redirect_to: ' + seen.recover?.redirect);
+      const issues = await runAxe(page);
+      expect(issues.length === 0, JSON.stringify(issues).slice(0, 500));
+    });
+
+    await check('[Recuperar] «Volver a entrar» regresa al acceso', async () => {
+      await page.getByRole('button', { name: 'Volver a entrar' }).click();
+      expect(await page.getByRole('button', { name: 'Entrar' }).isVisible(), 'sin acceso');
+    });
+    await ctx.close();
+
+    // Llegada desde el enlace del correo: código PKCE guardado con la marca «recovery» (como lo hace supabase-js, en JSON).
+    const rec = await newPage({ colorScheme: scheme, fresh: true, welcome: true });
+    await mockAuthApi(rec.ctx, seen);
+    await rec.ctx.addInitScript(() => {
+      localStorage.setItem('sb-swsxzunqpxoplkvgmfye-auth-token-code-verifier', JSON.stringify('e2e-verifier/recovery'));
+    });
+    await rec.page.goto(baseUrl + '?code=e2e-code');
+    await rec.page.getByRole('heading', { name: 'Elige una contraseña nueva' }).waitFor();
+
+    await check('[Recuperar] El enlace del correo pide la contraseña nueva (y pasa axe)', async () => {
+      expect(!rec.page.url().includes('code='), 'el código sigue en la dirección: ' + rec.page.url());
+      const issues = await runAxe(rec.page);
+      expect(issues.length === 0, JSON.stringify(issues).slice(0, 500));
+    });
+
+    await check('[Recuperar] Exige 8 caracteres y que ambas coincidan', async () => {
+      const save = rec.page.getByRole('button', { name: 'Guardar contraseña' });
+      await rec.page.getByLabel('Contraseña nueva').fill('corta');
+      await rec.page.getByLabel('Repite la contraseña').fill('corta');
+      expect(await save.isDisabled(), 'permite menos de 8');
+      await rec.page.getByLabel('Contraseña nueva').fill('clave-larga-1');
+      await rec.page.getByLabel('Repite la contraseña').fill('clave-larga-2');
+      expect(await rec.page.getByText('Las contraseñas no coinciden.').isVisible(), 'sin aviso de no coincidencia');
+      expect(await save.isDisabled(), 'permite distintas');
+    });
+
+    await check('[Recuperar] Guarda la contraseña nueva y continúa a la app', async () => {
+      await rec.page.getByLabel('Repite la contraseña').fill('clave-larga-1');
+      await rec.page.getByRole('button', { name: 'Guardar contraseña' }).click();
+      await rec.page.getByRole('heading', { name: 'Crea tu hogar' }).waitFor();
+      expect(seen.update?.includes('clave-larga-1'), 'no envió la contraseña nueva: ' + seen.update);
+    });
+    await rec.ctx.close();
+  });
+}
+
 // ───────────────────────── Foto de boleta (en modo local)
 await scenario('Foto de boleta', async () => {
   const { ctx, page } = await newPage({ colorScheme: 'light' });

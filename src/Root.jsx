@@ -8,6 +8,7 @@ import { diffRows, emptyRows, rowsFromAppData } from './utils/cloudMap';
 import LoginScreen from './components/auth/LoginScreen';
 import HouseholdSetup from './components/auth/HouseholdSetup';
 import InviteScreen from './components/auth/InviteScreen';
+import ResetPasswordScreen from './components/auth/ResetPasswordScreen';
 
 const GUEST_KEY = 'gastos_hogar_mode'; // 'local' = entró sin cuenta
 const INVITE_KEY = 'gastos_hogar_invite';
@@ -65,7 +66,7 @@ function Loading({ text }) {
 }
 
 export default function Root() {
-  const { loading, session } = useAuth();
+  const { loading, session, recovery, endRecovery } = useAuth();
   const user = session?.user || null;
   const userId = user?.id || null;
 
@@ -109,6 +110,9 @@ export default function Root() {
   };
 
   if (loading) return <Loading text="Cargando…" />;
+
+  // Llegó desde el enlace del correo de recuperación: primero elige la contraseña nueva.
+  if (session && recovery) return <ResetPasswordScreen onDone={endRecovery} />;
 
   // --- Sin sesión ---
   if (!session) {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase, urlAuthError } from '../../services/supabase';
 import AuthShell from './AuthShell';
+import ForgotPassword from './ForgotPassword';
 
 const ERRORS = {
   'Invalid login credentials': 'Correo o contraseña incorrectos.',
@@ -15,6 +16,7 @@ export default function LoginScreen({ invited, onGuest, onBack }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const [error, setError] = useState(urlAuthError ? 'No se pudo entrar con Google: ' + urlAuthError : '');
 
   const google = async () => {
@@ -43,6 +45,8 @@ export default function LoginScreen({ invited, onGuest, onBack }) {
     if (err) setError(friendly(err.message));
     setBusy(false);
   };
+
+  if (forgot) return <ForgotPassword initialEmail={email} onBack={() => setForgot(false)} />;
 
   return (
     <AuthShell
@@ -116,6 +120,11 @@ export default function LoginScreen({ invited, onGuest, onBack }) {
         >
           {mode === 'signin' ? '¿Primera vez? Crear una cuenta' : 'Ya tengo cuenta: Entrar'}
         </button>
+        {mode === 'signin' && (
+          <button type="button" className="btn-link auth-switch" onClick={() => setForgot(true)}>
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
       </form>
 
       {onGuest && (
