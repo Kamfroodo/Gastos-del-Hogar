@@ -7,13 +7,13 @@ import {
   Copy,
   Database,
   Download,
-  Home,
   Moon,
   Sun,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { MONTH_NAMES } from '../utils/format';
+import Logo from './Logo.jsx';
 
 export default function Header({
   year,
@@ -81,7 +81,7 @@ export default function Header({
     <header className="header-card">
       <div className="brand">
         <div className="brand-icon" aria-hidden="true">
-          <Home size={22} />
+          <Logo size={44} />
         </div>
         <div>
           <h1>Gastos del Hogar</h1>

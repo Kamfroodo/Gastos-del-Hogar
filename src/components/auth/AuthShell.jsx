@@ -1,4 +1,4 @@
-import { House } from 'lucide-react';
+import Logo from '../Logo.jsx';
 
 /** Marco común de las pantallas de entrada (login, crear hogar, invitación). */
 export default function AuthShell({ title, subtitle, children }) {
@@ -7,7 +7,7 @@ export default function AuthShell({ title, subtitle, children }) {
       <main id="contenido" tabIndex={-1} style={{ outline: 'none' }}>
         <div className="card auth-card">
           <div className="auth-logo" aria-hidden="true">
-            <House size={26} />
+            <Logo size={64} />
           </div>
           <h1 className="auth-title">{title}</h1>
           {subtitle && <p className="auth-subtitle">{subtitle}</p>}

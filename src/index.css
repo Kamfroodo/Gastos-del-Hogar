@@ -285,9 +285,6 @@ input[aria-invalid='true'] {
 .brand-icon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1874,9 +1871,8 @@ main .card {
 .auth-loading { margin: 20vh auto 0; color: #e2e8f0; }
 .auth-card { display: grid; gap: 14px; }
 .auth-logo {
-  width: 52px; height: 52px; border-radius: 14px;
+  width: 64px; height: 64px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--primary-soft); color: var(--primary);
 }
 .auth-title { margin: 0; font-size: 1.5rem; }
 .auth-subtitle { margin: -6px 0 4px; color: var(--text-muted); }
