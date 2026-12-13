@@ -335,11 +335,111 @@ input[aria-invalid='true'] {
     display: none;
   }
 
-  /* Fila 1: mes y año a todo el ancho. Fila 2: ‹  Hoy  › */
+  /* Una sola fila: mes, año, ‹ ›. «Hoy» solo aparece (en una fila propia) al salir del mes actual. */
   .period-selector {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 84px 44px 44px;
     width: 100%;
+    padding: 4px 6px;
+  }
+
+  .period-month {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .period-year {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .period-prev {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .period-next {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .period-today {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .period-today:disabled {
+    display: none;
+  }
+
+  .period-selector select {
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 2px;
+  }
+
+  /* Encabezado compacto: sin subtítulo, tema en la fila del nombre y botones más juntos */
+  .header-card {
+    position: relative;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .brand {
+    padding-right: 52px;
+    gap: 10px;
+  }
+
+  .brand-icon,
+  .brand-icon .logo-mark {
+    width: 40px;
+    height: 40px;
+  }
+
+  .brand h1 {
+    font-size: 1.15rem;
+  }
+
+  .brand p {
+    display: none;
+  }
+
+  .header-controls {
+    gap: 8px;
+  }
+
+  .header-controls .btn-theme {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+  }
+
+  /* El menú Datos ya no está al borde izquierdo: se ancla al ancho del encabezado para no salirse */
+  .header-controls .menu-wrap {
+    position: static;
+  }
+
+  .header-controls .menu-panel {
+    left: 0;
+    right: 0;
+    min-width: 0;
+  }
+
+  /* «mes anterior» sigue en el nombre accesible, solo se oculta a la vista */
+  .btn-extra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Pantallas muy angostas: el mes no cabe junto a ‹ ›, así que vuelven a una segunda fila */
+@media (max-width: 400px) {
+  .period-selector {
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px;
   }
 
   .period-month {
@@ -352,20 +452,21 @@ input[aria-invalid='true'] {
 
   .period-prev {
     grid-column: 1;
+    grid-row: 2;
   }
 
   .period-today {
     grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .period-today:disabled {
+    display: inline-flex;
   }
 
   .period-next {
     grid-column: 4;
-  }
-
-  .period-selector select {
-    min-width: 0;
-    padding-left: 8px;
-    padding-right: 2px;
+    grid-row: 2;
   }
 }
 

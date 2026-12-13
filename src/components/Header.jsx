@@ -156,7 +156,7 @@ export default function Header({
           title="Copia los gastos fijos del mes anterior al mes actual"
         >
           <Copy size={15} aria-hidden="true" />
-          Copiar fijos mes anterior
+          Copiar fijos<span className="btn-extra"> mes anterior</span>
         </button>
 
         <div className="menu-wrap" ref={dataMenuRef}>
