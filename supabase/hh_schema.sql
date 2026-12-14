@@ -174,6 +174,12 @@ end $$;
 create or replace function public.hh_members_guard()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  -- Una fila de miembro no se muda de hogar ni de persona (evita copiarse a un hogar ajeno).
+  if tg_op = 'UPDATE' and (new.household_id is distinct from old.household_id
+                           or new.user_id is distinct from old.user_id) then
+    raise exception 'No se puede cambiar el hogar ni el usuario de un miembro' using errcode = '42501';
+  end if;
+
   if tg_op = 'UPDATE' and new.role is distinct from old.role and not public.hh_is_admin(old.household_id) then
     raise exception 'Solo un administrador puede cambiar roles' using errcode = '42501';
   end if;
